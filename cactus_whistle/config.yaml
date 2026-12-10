@@ -1,0 +1,28 @@
+name: Cactus Whistle
+version: "1.0.0"
+slug: cactus_whistle
+description: Local Whistle speech-to-text for the built-in Wyoming integration
+url: https://github.com/XHyperDEVX/cactus-compute-whistle-ha
+arch:
+  - amd64
+  - aarch64
+homeassistant: 2026.12.0
+startup: services
+boot: auto
+init: false
+tmpfs: true
+privileged: []
+full_access: false
+host_network: false
+homeassistant_api: false
+hassio_api: false
+ports:
+  10301/tcp: null
+ports_description:
+  10301/tcp: Wyoming Protocol speech-to-text service
+options:
+  threads: 2
+  keywords: ""
+schema:
+  threads: int(1,16)
+  keywords: str?
