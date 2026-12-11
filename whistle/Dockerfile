@@ -1,5 +1,8 @@
-ARG BUILD_FROM
+ARG BUILD_FROM=python:3.11-slim-bookworm
 FROM ${BUILD_FROM}
+
+ARG BUILD_ARCH
+ARG BUILD_VERSION
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -20,3 +23,8 @@ RUN chmod 755 /app/run.sh
 
 EXPOSE 10300
 ENTRYPOINT ["/app/run.sh"]
+
+LABEL \
+    io.hass.arch="${BUILD_ARCH}" \
+    io.hass.version="${BUILD_VERSION}" \
+    io.hass.type="app"
