@@ -1,5 +1,5 @@
 name: Cactus Whistle
-version: "1.0.2"
+version: "1.1.0"
 slug: cactus_whistle
 description: Fast local Whistle speech-to-text service for Home Assistant Assist over Wyoming
 url: https://github.com/REPLACE_WITH_YOUR_ACCOUNT/ha-cactus-whistle

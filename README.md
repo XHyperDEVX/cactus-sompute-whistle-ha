@@ -18,10 +18,12 @@ Supported app architectures are amd64 and aarch64. The app binds to port 10300. 
 
 - **Language**: auto-detect by default, or force one Whistle language.
 - **Keywords**: newline-separated names and phrases to bias during decoding, such as room and device names.
-- **Maximum audio seconds**: bounded in-memory audio buffer per transcription. Requests over the limit receive an error instead of exhausting memory.
+- **Maximum audio seconds**: bounded in-memory audio queue per transcription. Requests over the limit receive an error instead of exhausting memory.
 - **Log level**: `info` by default; `debug` adds request timing and protocol diagnostics. Audio and transcripts are never logged.
 
 Whistle is an STT service. Wake-word detection and TTS remain separate Assist pipeline components. Home Assistant's wake-word/VAD components should endpoint audio before sending it to the app.
+
+Audio is fed to Whistle in one-second chunks while Wyoming is receiving it. The app emits `transcript-start` / `transcript-chunk` updates and then the standard final `transcript`, so Wyoming clients with partial-result support can show live text. The final event remains available for clients that only support ordinary transcription.
 
 ## Runtime notes
 
