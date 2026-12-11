@@ -1,0 +1,28 @@
+name: Cactus Whistle
+version: "1.0.0"
+slug: cactus_whistle
+description: Fast local Whistle speech-to-text service for Home Assistant Assist over Wyoming
+url: https://github.com/REPLACE_WITH_YOUR_ACCOUNT/ha-cactus-whistle
+startup: services
+boot: auto
+init: false
+arch:
+  - amd64
+  - aarch64
+watchdog: tcp://[HOST]:10300
+ports:
+  10300/tcp: 10300
+ports_description:
+  10300/tcp: Wyoming speech-to-text
+map:
+  - data:rw
+options:
+  language: auto
+  keywords: ""
+  max_audio_seconds: 120
+  log_level: info
+schema:
+  language: list(auto|en|de|fr|es|it|nl|pl)
+  keywords: str
+  max_audio_seconds: int(1,600)
+  log_level: list(debug|info|warning|error)

@@ -1,4 +1,0 @@
--r cactus_whistle/requirements.txt
-pytest>=8.3,<10
-pytest-asyncio>=1.0,<2
-PyYAML>=6,<7

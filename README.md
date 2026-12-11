@@ -1,59 +1,35 @@
-# Cactus Whistle – Home Assistant add-on
+# Cactus Whistle for Home Assistant
 
-A small, local **Home Assistant add-on** that runs Cactus Compute's Whistle model as a [Wyoming Protocol](https://github.com/rhasspy/wyoming) speech-to-text server. It has **no custom integration**, **no dashboard card**, **no Web UI**, and no separate client API.
+Home Assistant App (formerly add-on) exposing Cactus Compute's Whistle speech-to-text model through Wyoming. It can be selected as the STT provider in an Assist pipeline.
 
-Home Assistant connects through its built-in **Wyoming Protocol** integration and can then use Whistle as the STT engine of an Assist pipeline.
+Whistle is a 16.9 MB model. It recognizes English, German, French, Spanish, Italian, Dutch and Polish. The runtime and weights are downloaded on first start and cached persistently in the app's `/data` directory. First boot therefore needs internet access; later inference is local.
 
-## Important: live text in Assist
+## Install
 
-The add-on streams microphone PCM to Whistle as it arrives and Whistle decodes it continuously. However, the current stock Home Assistant Assist pipeline/UI does **not expose or render partial STT hypotheses from a Wyoming STT provider**. It consumes the final `Transcript` and then continues intent processing.
+1. Publish this repository to GitHub and replace the placeholder URL in `repository.yaml`.
+2. In Home Assistant, open **Settings → Apps → App store → ⋮ → Repositories**, add the repository URL, and install **Cactus Whistle**.
+3. Start the app. Wait for `Whistle is ready` in its logs; the first startup downloads runtime files and model weights.
+4. Open **Settings → Devices & services → Add integration → Wyoming Protocol**. Enter the Home Assistant host address and port `10300` (or use the discovered service if available).
+5. In **Settings → Voice assistants**, select the Cactus Whistle STT service for an Assist pipeline.
 
-Accordingly, this add-on deliberately sends **only the final transcript** to Home Assistant. There is no custom card, event, entity state, recorder entry, or workaround pretending to add unsupported live text. If Home Assistant adds an official partial-transcript path for Wyoming/Assist, that can be added later without changing the model worker.
+Supported app architectures are amd64 and aarch64. The app binds to port 10300. The selected language can be `auto`, `en`, `de`, `fr`, `es`, `it`, `nl` or `pl`. Auto detection is recommended unless the pipeline language is known.
 
-## Installation
+## Configuration
 
-1. Put this repository in an add-on repository that Home Assistant can access.
-2. In Home Assistant go to **Settings → Add-ons → Add-on Store → menu → Repositories** and add the repository URL.
-3. Install **Cactus Whistle**, set optional decoder keywords and the CPU-thread limit, then start it.
-4. Go to **Settings → Devices & services → Add integration → Wyoming Protocol**. Enter host `cactus_whistle` and port `10301` (the internal add-on DNS name on Home Assistant OS/Supervised).
-5. Go to **Settings → Voice assistants**, edit the desired Assist pipeline, and select the Whistle STT engine.
+- **Language**: auto-detect by default, or force one Whistle language.
+- **Keywords**: newline-separated names and phrases to bias during decoding, such as room and device names.
+- **Maximum audio seconds**: bounded in-memory audio buffer per transcription. Requests over the limit receive an error instead of exhausting memory.
+- **Log level**: `info` by default; `debug` adds request timing and protocol diagnostics. Audio and transcripts are never logged.
 
-Whistle accepts 16 kHz, mono, signed 16-bit PCM, which is the format Home Assistant negotiates through Wyoming. Supported transcription languages are English, German, French, Spanish, Italian, Dutch, and Polish. The built-in integration lists these to Assist.
+Whistle is an STT service. Wake-word detection and TTS remain separate Assist pipeline components. Home Assistant's wake-word/VAD components should endpoint audio before sending it to the app.
 
-## Add-on options
+## Runtime notes
 
-| Option | Default | Description |
-| --- | ---: | --- |
-| `threads` | `2` | CPU threads for Cactus inference (`1`–`16`). |
-| `keywords` | empty | Optional comma- or newline-separated words/phrases used as Whistle decode biasing. Max. 100 entries. |
-
-A language is selected by the Assist pipeline. Regional tags such as `de-DE` are normalized to Whistle's `de`; an unsupported or omitted language lets Whistle choose automatically. Wyoming's final transcript event itself does not carry a language field.
-
-## Privacy and security
-
-- Inference is local. The model is downloaded only in the image build stage from pinned, checksum-verified upstream revisions.
-- The model worker is a separate process. Before it imports Cactus, a Linux seccomp policy rejects socket, connection, socket-pair, send/receive and io_uring network syscalls. The worker gets only stdin/stdout pipes and a scrubbed environment.
-- Cactus telemetry and Hugging Face network access are disabled. The runtime uses only immutable, image-local model and engine paths.
-- The final container drops permanently to UID `10001`, uses a read-only asset directory and tmpfs `/tmp`, and does not need the Home Assistant API, Supervisor API, host networking, host mounts, or privileged permissions.
-- Wyoming has no standard bearer-token mechanism compatible with Home Assistant's built-in Wyoming integration. The port is disabled for host exposure by default and remains usable from Home Assistant's internal add-on network. If you deliberately map TCP/10301 to the host, keep it on a trusted network, do **not** port-forward it to the Internet, and restrict it with a firewall.
-
-See [SECURITY.md](SECURITY.md) for the exact boundary and limitations.
-
-## Development checks
-
-```sh
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements-test.txt
-pytest -q
-docker build -t cactus-whistle ./cactus_whistle
-```
-
-The test suite verifies language/keyword handling, streamed model input/final flushing, add-on metadata, immutable asset pinning, and the seccomp network denial for Python, native `libc`, and child processes.
+The container uses a glibc-based Python image because Cactus distributes native Linux engine binaries. `/data/.cache` persists the engine and model across restarts. Telemetry is disabled. The Home Assistant app watchdog checks the TCP listener; process restarts are handled by the Supervisor. The service serializes model inference and limits concurrent buffered audio.
 
 ## License and upstream
 
-This add-on code is Apache-2.0. The Docker build obtains the Apache-2.0 Cactus Compute Whistle model/runtime from pinned upstream releases:
-
-- [Whistle model](https://huggingface.co/Cactus-Compute/whistle)
-- [Cactus engine](https://github.com/cactus-compute/cactus)
+- App wrapper: MIT
+- Whistle and Cactus runtime: Apache-2.0
+- Model information: <https://cactuscompute.com/blog/whistle>
+- Cactus runtime: <https://github.com/cactus-compute/cactus>

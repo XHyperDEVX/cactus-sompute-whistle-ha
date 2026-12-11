@@ -1,2 +1,2 @@
 cactus-compute==4.3.0
-wyoming==1.11.0
+wyoming>=1.8,<2
